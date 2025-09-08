@@ -1,0 +1,64 @@
+{
+  "name": "next-expose",
+  "private": false,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A fluent, type-safe API routing and middleware layer for the Next.js App Router.",
+  "author": "OYES Marketplace Team <your-email@example.com>",
+  "license": "MIT",
+  "keywords": [
+    "nextjs",
+    "api-routes",
+    "middleware",
+    "typescript",
+    "app-router",
+    "zod"
+  ],
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/main.cjs.js",
+  "module": "./dist/main.es.js",
+  "types": "./dist/main.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "import": "./dist/main.es.js",
+      "require": "./dist/main.cjs.js"
+    },
+    "./errors": {
+      "types": "./dist/errors.d.ts",
+      "import": "./dist/errors.es.js",
+      "require": "./dist/errors.cjs.js"
+    },
+    "./responses": {
+      "types": "./dist/responses.d.ts",
+      "import": "./dist/responses.es.js",
+      "require": "./dist/responses.cjs.js"
+    },
+    "./middlewares": {
+      "types": "./dist/middlewares.d.ts",
+      "import": "./dist/middlewares.es.js",
+      "require": "./dist/middlewares.cjs.js"
+    }
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.1",
+    "typescript": "~5.8.3",
+    "vite": "^7.1.2",
+    "vite-plugin-dts": "^4.5.4",
+    "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "zod": "^4.1.5"
+  },
+  "peerDependencies": {
+    "next": "^15.5.2"
+  }
+}
