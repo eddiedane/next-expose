@@ -78,11 +78,14 @@ export interface ExposeFinalHandler<CtxIn extends ExposeContext<any> = ExposeCon
 /**
  * The standard type for a Next.js App Router API Route Handler.
  * This is the ultimate output of the `expose` pipeline builder, making it compatible with Next.js.
+ *
+ * --- CHANGE ---
+ * The context.params object is now a Promise in Next.js 15+, especially with Turbopack.
+ * The type has been updated to reflect this, which resolves the build error.
  */
-export type NextJsRouteHandler = (
-  req: Request,
-  context: { params?: Record<string, string | string[]> },
-) => Promise<Response>;
+export type NextJsRouteHandler<
+  TParams extends Record<string, any> = Record<string, string | string[]>,
+> = (req: Request, context: { params: Promise<TParams> }) => Promise<Response>;
 
 /**
  * A utility type to compute the new context shape after a middleware runs.
@@ -115,39 +118,20 @@ type EvolvedContext<
 function buildHandlerPipeline<TParams extends Record<string, any>>(
   middlewares: ExposeMiddleware<ExposeContext<TParams> & any, any>[],
   finalHandler: ExposeFinalHandler<ExposeContext<TParams> & any>,
-): NextJsRouteHandler {
+): NextJsRouteHandler<TParams> {
   return async (
     req: Request,
-    nextJsRouteContext: {
-      params?:
-        | TParams
-        | Promise<TParams>
-        | Record<string, string | string[] | Promise<string | string[]>>;
-    },
+    // --- CHANGE ---
+    // The signature here now correctly matches the updated `NextJsRouteHandler` type.
+    nextJsRouteContext: { params: Promise<TParams> },
   ): Promise<Response> => {
     let resolvedParams: TParams;
 
     try {
-      // Awaits and resolves route parameters, which may be promises in Next.js.
-      // This ensures `ctx.params` is always a ready-to-use object.
-      if (nextJsRouteContext.params) {
-        if (typeof (nextJsRouteContext.params as any).then === 'function') {
-          resolvedParams = await (nextJsRouteContext.params as Promise<TParams>);
-        } else {
-          const tempParams = { ...nextJsRouteContext.params };
-          const awaitedEntries = await Promise.all(
-            Object.entries(tempParams).map(async ([key, value]) => {
-              if (value && typeof (value as any).then === 'function') {
-                return [key, await value];
-              }
-              return [key, value];
-            }),
-          );
-          resolvedParams = Object.fromEntries(awaitedEntries) as TParams;
-        }
-      } else {
-        resolvedParams = {} as TParams;
-      }
+      // --- CHANGE ---
+      // The logic for resolving parameters is now simpler and more robust,
+      // as we can directly await the `params` promise.
+      resolvedParams = (await nextJsRouteContext.params) ?? ({} as TParams);
     } catch (error) {
       console.error('Error resolving route parameters:', error);
       return InternalServerError('Failed to resolve route parameters');
@@ -281,7 +265,7 @@ class ExposeRouter<
   TParams extends Record<string, any> = Record<string, string | string[] | undefined>,
   ConfiguredMethods extends HttpMethod = never,
 > {
-  private methodPipelines: Map<HttpMethod, NextJsRouteHandler> = new Map();
+  private methodPipelines: Map<HttpMethod, NextJsRouteHandler<any>> = new Map();
 
   /**
    * Registers a fully built method handler pipeline with the router instance.
@@ -292,7 +276,7 @@ class ExposeRouter<
    */
   public _registerMethod<M extends HttpMethod>(
     method: M,
-    pipeline: NextJsRouteHandler,
+    pipeline: NextJsRouteHandler<TParams>,
   ): ExposeRouter<TParams, ConfiguredMethods | M> {
     this.methodPipelines.set(method, pipeline);
     return this as ExposeRouter<TParams, ConfiguredMethods | M>;
@@ -349,12 +333,12 @@ class ExposeRouter<
    * @example
    * export const { GET, POST } = route().get(...).post(...).expose();
    */
-  public expose(): { [P in ConfiguredMethods]: NextJsRouteHandler } {
-    const exposed: Partial<Record<ConfiguredMethods, NextJsRouteHandler>> = {};
+  public expose(): { [P in ConfiguredMethods]: NextJsRouteHandler<TParams> } {
+    const exposed: Partial<Record<ConfiguredMethods, NextJsRouteHandler<TParams>>> = {};
     for (const [method, pipeline] of this.methodPipelines.entries()) {
       exposed[method as ConfiguredMethods] = pipeline;
     }
-    return exposed as { [P in ConfiguredMethods]: NextJsRouteHandler };
+    return exposed as { [P in ConfiguredMethods]: NextJsRouteHandler<TParams> };
   }
 }
 
