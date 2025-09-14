@@ -62,6 +62,15 @@ export function NotFound(message: string = 'resource not found', config?: Config
   return res({ error: 'Not Found', message, body: null, config: { ...config, status: 404 } });
 }
 
+export function UnprocessableEntity(message: string = 'request is unprocessable', config?: Config) {
+  return res({
+    error: 'Unprocessable Entity',
+    message,
+    body: null,
+    config: { ...config, status: 422 },
+  });
+}
+
 export function InternalServerError(
   message: string = 'something unexpected went wrong',
   config?: Config,
