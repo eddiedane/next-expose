@@ -10,6 +10,7 @@ export {
   Unauthorized,
   Forbidden,
   NotFound,
+  UnprocessableEntity,
   InternalServerError,
   Conflict,
 } from './lib/response';
