@@ -4,7 +4,7 @@
   "version": "0.1.5",
   "type": "module",
   "description": "A fluent, type-safe API routing and middleware layer for the Next.js App Router.",
-  "author": "OYES Marketplace Team <your-email@example.com>",
+  "author": "Eddie Dane",
   "license": "MIT",
   "keywords": [
     "nextjs",
